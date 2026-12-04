@@ -21,7 +21,8 @@ class EmailValidator < ActiveModel::EachValidator
       r = BanDisposableEmailValidator.new(:attributes => attributes, message: options[:message], partial: options[:partial]).validate(record)
     end
     unless r
-      msg = (options[:message] || I18n.t(:invalid, :scope => "valid_email.validations.email"))
+      msg = (options[:message] || I18n.t('activerecord.errors.messages.invalid_email',
+             :default => :'valid_email.validations.email.invalid'))
       record.errors.add attribute, message: I18n.interpolate(msg, value: value)
     end
   end

@@ -19,13 +19,15 @@ class BanDisposableEmailValidator < ActiveModel::EachValidator
     if options[:partial]
       r = ValidateEmail.ban_partial_disposable_email?(value)
       record.errors.add attribute, (options[:message] ||
-        I18n.t(:invalid, :scope => "valid_email.validations.email")) unless r
+        I18n.t('activerecord.errors.messages.invalid_email',
+             :default => :'valid_email.validations.email.invalid')) unless r
 
       r
     else
       r = ValidateEmail.ban_disposable_email?(value)
       record.errors.add attribute, (options[:message] ||
-        I18n.t(:invalid, :scope => "valid_email.validations.email")) unless r
+        I18n.t('activerecord.errors.messages.invalid_email',
+             :default => :'valid_email.validations.email.invalid')) unless r
 
       r
     end
