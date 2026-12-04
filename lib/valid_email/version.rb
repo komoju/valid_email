@@ -1,1 +1,1 @@
-ValidEmailVersion = "0.1.3"
+ValidEmailVersion = "0.2.1.1"

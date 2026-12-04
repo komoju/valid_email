@@ -1,4 +1,5 @@
 require 'mail'
+require 'simpleidn'
 
 class ValidateEmail
   class << self
@@ -27,7 +28,7 @@ class ValidateEmail
       return false unless m.domain.match(/^\S+$/)
 
       domain_dot_elements = m.domain.split(/\./)
-      return false unless domain_dot_elements.size > 1 && !domain_dot_elements.any?(&:empty?)
+      return false unless domain_dot_elements.size > 1 && domain_dot_elements.none?(&:empty?)
 
       # Ensure that the local segment adheres to adheres to RFC-5322
       return false unless valid_local?(m.local)
@@ -90,11 +91,17 @@ class ValidateEmail
       m = Mail::Address.new(value)
       return false unless m.domain
 
+      if m.domain.ascii_only?
+        ascii_domain = m.domain
+      else
+        ascii_domain = SimpleIDN.to_ascii(m.domain)
+      end
+
       Resolv::DNS.open do |dns|
         dns.timeouts = MxValidator.config[:timeouts] unless MxValidator.config[:timeouts].empty?
 
-        return dns.getresources(m.domain, Resolv::DNS::Resource::IN::MX).size > 0 || (
-          fallback && dns.getresources(m.domain, Resolv::DNS::Resource::IN::A).size > 0
+        return dns.getresources(ascii_domain, Resolv::DNS::Resource::IN::MX).size > 0 || (
+          fallback && dns.getresources(ascii_domain, Resolv::DNS::Resource::IN::A).size > 0
         )
       end
     rescue Mail::Field::ParseError
@@ -118,6 +125,16 @@ class ValidateEmail
     def ban_disposable_email?(value)
       m = Mail::Address.new(value)
       m.domain && !BanDisposableEmailValidator.config.include?(m.domain)
+    rescue Mail::Field::ParseError
+      false
+    end
+
+    def ban_partial_disposable_email?(value)
+      m = Mail::Address.new(value)
+      m.domain && !BanDisposableEmailValidator.config.any? do |bde|
+        next if bde == nil
+        m.domain.end_with?(bde)
+      end
     rescue Mail::Field::ParseError
       false
     end
